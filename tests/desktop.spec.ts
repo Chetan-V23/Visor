@@ -98,6 +98,57 @@ test('captures mixed JS, TSX, C# and C++ edits and restores their diagram after 
   await page.screenshot({ path: 'test-results/visor-mixed-mobile.png', fullPage: true })
 })
 
+test('captures HTML and CSS edits and restores their stylesheet link after restart', async () => {
+  const workspace = join(dataFolder, 'web')
+  await mkdir(workspace)
+  const html = '<link rel="stylesheet" href="site.css">\n<main class="card">Before</main>'
+  await writeFile(join(workspace, 'index.html'), html)
+  await expect.poll(() => readRuntime(dataFolder)).not.toBeNull()
+  const runtime = await readRuntime(dataFolder)
+  if (!runtime) throw new Error('Missing runtime.')
+  const sessionId = 'web-languages'
+  const send = async (event: string, payload: RawHook['payload'] = {}) => {
+    const raw: RawHook = { id: randomUUID(), source: 'copilot', event, receivedAt: Date.now(), payload: { cwd: workspace, session_id: sessionId, ...payload } }
+    const response = await fetch(`http://127.0.0.1:${runtime.port}/hooks/raw`, { method: 'POST', headers: { Authorization: `Bearer ${runtime.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(raw) })
+    expect(response.status).toBe(202)
+  }
+  const edit = async (file: string, text: string) => {
+    const tool = { tool_name: 'edit_file', tool_use_id: file, tool_input: { filePath: file } }
+    await send('preToolUse', tool)
+    await writeFile(join(workspace, file), text)
+    await send('postToolUse', tool)
+  }
+  const document = () => page.getByRole('article', { name: 'index.html document', exact: true })
+  const stylesheet = () => page.getByRole('article', { name: 'site.css stylesheet', exact: true })
+  const link = () => page.locator('.relation-label[title^="Import (declared)"]')
+
+  await send('sessionStart')
+  await expect(page.getByTestId('change-entry')).toHaveCount(1)
+  await expect(document().getByText('HTML', { exact: true })).toBeVisible()
+  await expect(stylesheet()).toHaveCount(0)
+  await edit('site.css', '.card { color: red; }')
+  await expect(page.getByTestId('change-entry')).toHaveCount(2)
+  await expect(stylesheet().getByText('CSS', { exact: true })).toBeVisible()
+  await expect(link()).toHaveAttribute('title', /index\.html:1/)
+  await edit('index.html', html.replace('Before', 'After'))
+  await expect(page.getByTestId('change-entry')).toHaveCount(3)
+  await expect(document().getByText('<main>', { exact: true })).toBeVisible()
+  await expect(link()).toHaveAttribute('title', /index\.html:1/)
+
+  await edit('site.css', '.card { color: blue; }')
+  await expect(page.getByTestId('change-entry')).toHaveCount(4)
+  await expect(stylesheet()).toHaveAttribute('data-change', 'modified')
+  await app.close()
+  await writeFile(join(workspace, 'index.html'), '<p>Untracked disk contents</p>')
+  app = await electron.launch({ args: [resolve('apps/desktop/out/main/index.js')], env: { ...process.env, VISOR_DATA_DIR: dataFolder, VISOR_CAPTURE_DIR: captureFolder } })
+  page = await app.firstWindow()
+  page.on('pageerror', (error) => rendererErrors.push(error.message))
+  await expect(page.getByTestId('change-entry')).toHaveCount(4)
+  await expect(document().getByText('<main>', { exact: true })).toBeVisible()
+  await expect(stylesheet().getByText('.card', { exact: true })).toBeVisible()
+  await expect(link()).toHaveAttribute('title', /index\.html:1/)
+})
+
 test('persists captured NIfTI edits and a follow-up body edit across restarting Electron', async () => {
   const workspace = join(dataFolder, 'workspace')
   await mkdir(workspace)
@@ -598,7 +649,7 @@ test.beforeEach(async ({}, info) => {
   rendererErrors = []
   dataFolder = await mkdtemp(join(tmpdir(), 'visor-electron-'))
   captureFolder = join(dataFolder, 'captures')
-  if (/Step 1 diagram|requested colors|zoom controls|fits desktop|keyboard tooltips|stored history/.test(info.title)) {
+  if (/Step 1 diagram|requested colors|appearance colors|zoom controls|fits desktop|keyboard tooltips|stored history/.test(info.title)) {
     const require = createRequire(resolve('apps/desktop/package.json'))
     const migrations = await Promise.all(['001_initial', '002_indexes', '003_semantic'].map(async (name, index) => ({ version: index + 1, sql: await readFile(require.resolve(`@visor/store/migrations/${name}.sql`), 'utf8') })))
     seedHistory(join(dataFolder, 'visor.db'), dataFolder, JSON.parse(await readFile(resolve('fixtures/sessions/four-changes/history.json'), 'utf8')), migrations)
@@ -780,6 +831,56 @@ test('supports zoom controls, change selection, and Settings', async () => {
   await expect(page.getByRole('dialog')).toContainText('#C44A3A')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('previews appearance colors from the wheel and keeps them after restarting', async () => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  const appColor = settings.getByRole('button', { name: /App background/ })
+  await appColor.press('Enter')
+  await expect(appColor).toHaveAttribute('aria-expanded', 'true')
+  const wheel = settings.locator('.color-wheel')
+  await wheel.click()
+  await expect(appColor).toContainText('#F2F2F2')
+  await settings.getByRole('slider', { name: 'Brightness' }).press('End')
+  await expect(appColor).toContainText('#FFFFFF')
+
+  const bounds = await wheel.boundingBox()
+  if (!bounds) throw new Error('Expected a visible color wheel.')
+  const centerX = bounds.x + bounds.width / 2
+  await page.mouse.move(centerX, bounds.y + bounds.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(centerX, bounds.y - 4)
+  await page.mouse.up()
+  await expect(appColor).toContainText('#FF0000')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 0, 0)')
+
+  const colors = [
+    { label: 'Diagram background', hex: '#4287AA', selector: '.diagram-panel', property: 'background-color', rgb: 'rgb(66, 135, 170)' },
+    { label: 'Added text', hex: '#125522', selector: '.method-added', property: 'color', rgb: 'rgb(18, 85, 34)' },
+    { label: 'Deleted text', hex: '#791333', selector: '.method-deleted', property: 'color', rgb: 'rgb(121, 19, 51)' }
+  ]
+  for (const color of colors) {
+    const row = settings.getByRole('button', { name: new RegExp(color.label) })
+    await row.click()
+    await settings.getByRole('textbox', { name: 'Hex color' }).fill(color.hex.toLowerCase())
+    await expect(row).toContainText(color.hex)
+    await expect(page.locator(color.selector).first()).toHaveCSS(color.property, color.rgb)
+  }
+
+  await app.close()
+  app = await electron.launch({
+    args: [resolve('apps/desktop/out/main/index.js')],
+    env: { ...process.env, VISOR_DATA_DIR: dataFolder, VISOR_CAPTURE_DIR: captureFolder }
+  })
+  page = await app.firstWindow()
+  page.on('pageerror', (error) => rendererErrors.push(error.message))
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 0, 0)')
+  for (const color of colors) await expect(page.locator(color.selector).first()).toHaveCSS(color.property, color.rgb)
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  const reopenedSettings = page.getByRole('dialog', { name: 'Settings' })
+  await expect(reopenedSettings.getByRole('button', { name: /App background/ })).toContainText('#FF0000')
+  for (const color of colors) await expect(reopenedSettings.getByRole('button', { name: new RegExp(color.label) })).toContainText(color.hex)
 })
 
 test('fits desktop and narrow desktop windows without overflow', async () => {

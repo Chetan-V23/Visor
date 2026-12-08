@@ -2,15 +2,20 @@ import { useEffect, useState } from 'react'
 import { hookProviders, isHookProvider, type HookSnapshot } from '@visor/bridge'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Box, ChevronRight, FileCode2, Folder, GitBranch, Settings2 } from 'lucide-react'
+import { useAppearance } from './appearance'
 import type { DiagramSource } from './diagram/types'
 import { useHistory } from './diagram/history-source'
 import { DiagramCanvas } from './components/DiagramCanvas'
+import { Projects } from './components/Projects'
 import { Settings } from './components/Settings'
 
 export function App({ source }: { source: DiagramSource }) {
+  const appearance = useAppearance()
   const history = useHistory(source)
   const { view, selectedId } = history
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [projectsOpen, setProjectsOpen] = useState(false)
+  const projectBridge = window.visorProjects
   const [hooks, setHooks] = useState<HookSnapshot | null>(null)
   const reducedMotion = useReducedMotion()
   const selectedChange = view.changes.find((change) => change.id === selectedId)
@@ -59,7 +64,11 @@ export function App({ source }: { source: DiagramSource }) {
             ))}
           </ol>
         </nav>
-        <footer className="sidebar-footer"><button type="button" className="settings-button" onClick={() => setSettingsOpen(true)}><Settings2 size={18} />Settings<ChevronRight size={15} /></button><span className="app-version">Visor <span>0.1.0</span></span></footer>
+        <footer className="sidebar-footer">
+          {projectBridge && <button type="button" className="settings-button" onClick={() => setProjectsOpen(true)}><Folder size={18} />Projects<ChevronRight size={15} /></button>}
+          <button type="button" className="settings-button" onClick={() => setSettingsOpen(true)}><Settings2 size={18} />Settings<ChevronRight size={15} /></button>
+          <span className="app-version">Visor <span>0.1.0</span></span>
+        </footer>
       </aside>
       <main className="main-panel">
         <header className="session-header">
@@ -73,7 +82,8 @@ export function App({ source }: { source: DiagramSource }) {
         </motion.div>
         <footer className="session-footer"><span><FileCode2 size={14} />{selectedLabel}<span className="footer-separator" />{selectedChange?.summary}</span><span>Local workspace</span></footer>
       </main>
-      {settingsOpen && <Settings hooks={hooks} preview={history.preview} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <Settings appearance={appearance} hooks={hooks} preview={history.preview} onClose={() => setSettingsOpen(false)} />}
+      {projectsOpen && projectBridge && <Projects bridge={projectBridge} onClose={() => setProjectsOpen(false)} />}
     </div>
   )
 }

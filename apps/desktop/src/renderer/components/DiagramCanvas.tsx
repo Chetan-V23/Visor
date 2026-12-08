@@ -159,7 +159,9 @@ function Diagram({ view }: { view: DiagramView }) {
 export function DiagramCanvas({ view }: { view: DiagramView }) {
   const modules = view.classes.filter((symbol) => symbol.kind === 'module').length
   const classes = view.classes.length - modules
-  const otherKinds = view.classes.some((symbol) => symbol.kind && symbol.kind !== 'class' && symbol.kind !== 'module')
+  const otherKinds = view.classes.some((symbol) => symbol.kind === 'module'
+    ? languageLabels[symbol.language ?? 'py'][2] !== undefined
+    : symbol.kind !== undefined && symbol.kind !== 'class')
   const title = modules || otherKinds ? 'Code diagram' : 'Class diagram'
   const count = otherKinds ? `${view.classes.length} symbols` : modules ? `${classes ? `${classes} classes, ` : ''}${modules} ${modules === 1 ? 'module' : 'modules'}` : `${classes} classes`
   const languages = [...new Set(view.classes.map((symbol) => languageLabels[symbol.language ?? 'py'][1]))].sort()

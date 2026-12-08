@@ -1,10 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import type { HookSnapshot } from '@visor/bridge'
-import { X } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
+import type { useAppearance } from '../appearance'
+import { ColorWheel } from './ColorWheel'
 import { IconButton } from './IconButton'
 
-export function Settings({ hooks, preview, onClose }: { hooks: HookSnapshot | null; preview: boolean; onClose: () => void }) {
+export function Settings({ appearance, hooks, preview, onClose }: {
+  appearance: ReturnType<typeof useAppearance>
+  hooks: HookSnapshot | null
+  preview: boolean
+  onClose: () => void
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [expandedColor, setExpandedColor] = useState<typeof appearance.colors[number]['property'] | null>(null)
   const [debugEnabled, setDebugEnabled] = useState(hooks?.debugEnabled ?? false)
   const [error, setError] = useState<string | null>(null)
 
@@ -17,18 +25,31 @@ export function Settings({ hooks, preview, onClose }: { hooks: HookSnapshot | nu
   }, [])
 
   return (
-    <dialog ref={dialog} className="settings-dialog" onCancel={onClose} onClick={(event) => {
+    <dialog ref={dialog} className="settings-dialog" aria-labelledby="settings-title" onCancel={onClose} onClick={(event) => {
       if (event.target === event.currentTarget) onClose()
     }}>
-      <section className="settings-content" aria-labelledby="settings-title">
+      <section className="settings-content">
         <header><h2 id="settings-title">Settings</h2><IconButton label="Close settings" onClick={onClose}><X size={20} /></IconButton></header>
         <h3>Appearance</h3>
-        <dl className="palette-list">
-          <div><dt><span className="color-swatch swatch-app" />App background</dt><dd>#F2D479</dd></div>
-          <div><dt><span className="color-swatch swatch-diagram" />Diagram background</dt><dd>#D97A2B</dd></div>
-          <div><dt><span className="color-swatch swatch-added" />Added text</dt><dd>#6FAF4F</dd></div>
-          <div><dt><span className="color-swatch swatch-deleted" />Deleted text</dt><dd>#C44A3A</dd></div>
-        </dl>
+        <ul className="palette-list">
+          {appearance.colors.map(({ property, label, value }) => {
+            const expanded = expandedColor === property
+            const pickerId = `color-picker${property}`
+            return (
+              <li key={property}>
+                <button type="button" className="palette-color" aria-expanded={expanded} aria-controls={expanded ? pickerId : undefined}
+                  onClick={() => setExpandedColor(expanded ? null : property)}>
+                  <span className="color-swatch" style={{ background: value }} />
+                  <span>{label}</span>
+                  <span className="palette-value">{value}</span>
+                  <ChevronDown size={14} aria-hidden="true" />
+                </button>
+                {expanded && <ColorWheel id={pickerId} value={value} onChange={(next) => appearance.setColor(property, next)} />}
+              </li>
+            )
+          })}
+        </ul>
+        {appearance.saveError && <p role="alert" className="settings-error">Could not save the appearance color.</p>}
         <h3>Session</h3>
         <dl className="session-settings"><div><dt>Data source</dt><dd>{preview ? 'Sample fixture' : 'Stored history'}</dd></div><div><dt>Language</dt><dd>Python</dd></div></dl>
         {hooks && <>

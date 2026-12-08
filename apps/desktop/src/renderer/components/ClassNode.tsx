@@ -122,24 +122,28 @@ function MethodRow({ method }: { method: DiagramMethod }) {
 export function ClassNode({ data, selected }: NodeProps<ClassFlowNode>) {
   const { symbol } = data
   const module = symbol.kind === 'module'
-  const kind = symbol.kind ?? 'class'
+  const [badge, , fileLabels] = languageLabels[symbol.language ?? 'py']
+  const moduleLabels = module ? fileLabels : undefined
+  const kind = moduleLabels?.kind ?? symbol.kind ?? 'class'
   return (
     <article className={`class-node class-${symbol.change ?? 'unchanged'} ${selected ? 'class-selected' : ''}`} data-testid="class-node" data-change={symbol.change ?? 'unchanged'} aria-label={`${symbol.name} ${kind}`}>
       <Handle type="target" position={Position.Left} />
       <header className="class-heading">
-        <span className="class-kind">{module ? <FileCode size={13} strokeWidth={1.7} /> : <Box size={13} strokeWidth={1.7} />} {kind.toUpperCase()} <span>{languageLabels[symbol.language ?? 'py'][0]}</span></span>
+        <span className="class-kind">{module ? <FileCode size={13} strokeWidth={1.7} /> : <Box size={13} strokeWidth={1.7} />} {kind.toUpperCase()} <span>{badge}</span></span>
         <h2>{symbol.name}</h2>
         <span className="class-file" title={symbol.file}>{symbol.file}</span>
       </header>
-      {!!symbol.fields?.length && <ul className="symbol-fields nowheel nodrag" aria-label="Fields and properties">
+      {!!symbol.fields?.length && <ul className="symbol-fields nowheel nodrag" aria-label={moduleLabels?.members ?? 'Fields and properties'}>
         {symbol.fields.map((field) => <li key={field.id} data-change={field.change} title={`${field.name}${field.type ? `: ${field.type}` : ''}`}>
           <span>{field.name}</span>{field.type && <small>{field.type}</small>}
         </li>)}
       </ul>}
-      <div className="class-methods">
-        {symbol.methods.map((method) => <MethodRow key={method.id} method={method} />)}
-      </div>
-      <footer className="class-footer">{symbol.methods.length} {module ? (symbol.methods.length === 1 ? 'function' : 'functions') : 'methods'}</footer>
+      {!moduleLabels && <>
+        <div className="class-methods">
+          {symbol.methods.map((method) => <MethodRow key={method.id} method={method} />)}
+        </div>
+        <footer className="class-footer">{symbol.methods.length} {module ? (symbol.methods.length === 1 ? 'function' : 'functions') : 'methods'}</footer>
+      </>}
       <Handle type="source" position={Position.Right} />
     </article>
   )

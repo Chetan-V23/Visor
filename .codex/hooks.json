@@ -1,0 +1,76 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/usr/bin/env' 'VISOR_PROJECT_HOOK=1' 'ELECTRON_RUN_AS_NODE=1' 'VISOR_DATA_DIR=/Users/chetanvallish/Library/Application Support/Visor' 'VISOR_APP_PATH=/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/Resources/visor-hook/bin/visor-hook.cjs' 'SessionStart' 'codex'",
+            "commandWindows": "& '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/Resources/visor-hook/bin/visor-hook.cjs' 'SessionStart' 'codex'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/usr/bin/env' 'VISOR_PROJECT_HOOK=1' 'ELECTRON_RUN_AS_NODE=1' 'VISOR_DATA_DIR=/Users/chetanvallish/Library/Application Support/Visor' 'VISOR_APP_PATH=/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/Resources/visor-hook/bin/visor-hook.cjs' 'UserPromptSubmit' 'codex'",
+            "commandWindows": "& '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/Resources/visor-hook/bin/visor-hook.cjs' 'UserPromptSubmit' 'codex'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/usr/bin/env' 'VISOR_PROJECT_HOOK=1' 'ELECTRON_RUN_AS_NODE=1' 'VISOR_DATA_DIR=/Users/chetanvallish/Library/Application Support/Visor' 'VISOR_APP_PATH=/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/Resources/visor-hook/bin/visor-hook.cjs' 'PreToolUse' 'codex'",
+            "commandWindows": "& '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/Resources/visor-hook/bin/visor-hook.cjs' 'PreToolUse' 'codex'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/usr/bin/env' 'VISOR_PROJECT_HOOK=1' 'ELECTRON_RUN_AS_NODE=1' 'VISOR_DATA_DIR=/Users/chetanvallish/Library/Application Support/Visor' 'VISOR_APP_PATH=/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/Resources/visor-hook/bin/visor-hook.cjs' 'PostToolUse' 'codex'",
+            "commandWindows": "& '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/Resources/visor-hook/bin/visor-hook.cjs' 'PostToolUse' 'codex'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/usr/bin/env' 'VISOR_PROJECT_HOOK=1' 'ELECTRON_RUN_AS_NODE=1' 'VISOR_DATA_DIR=/Users/chetanvallish/Library/Application Support/Visor' 'VISOR_APP_PATH=/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/Resources/visor-hook/bin/visor-hook.cjs' 'Stop' 'codex'",
+            "commandWindows": "& '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/Resources/visor-hook/bin/visor-hook.cjs' 'Stop' 'codex'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/usr/bin/env' 'VISOR_PROJECT_HOOK=1' 'ELECTRON_RUN_AS_NODE=1' 'VISOR_DATA_DIR=/Users/chetanvallish/Library/Application Support/Visor' 'VISOR_APP_PATH=/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/Resources/visor-hook/bin/visor-hook.cjs' 'SessionEnd' 'codex'",
+            "commandWindows": "& '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/MacOS/Visor' '/Users/chetanvallish/Projects/Visor/release/Visor-mac-arm64/Visor.app/Contents/Resources/visor-hook/bin/visor-hook.cjs' 'SessionEnd' 'codex'",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

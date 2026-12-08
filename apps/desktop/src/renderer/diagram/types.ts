@@ -1,6 +1,12 @@
 import type { ClassSymbol, GraphLanguage, Relation } from '@visor/protocol'
 
-export const languageLabels = { py: ['PY', 'Python'], cpp: ['C++', 'C++'], cs: ['C#', 'C#'], js: ['JS', 'JavaScript'], ts: ['TS', 'TypeScript'] } as const
+type LanguageLabels = readonly [badge: string, name: string, module?: { kind: string; members: string }]
+
+export const languageLabels: Record<GraphLanguage, LanguageLabels> = {
+  py: ['PY', 'Python'], cpp: ['C++', 'C++'], cs: ['C#', 'C#'], js: ['JS', 'JavaScript'], ts: ['TS', 'TypeScript'],
+  html: ['HTML', 'HTML', { kind: 'document', members: 'Elements' }],
+  css: ['CSS', 'CSS', { kind: 'stylesheet', members: 'Rules' }]
+}
 
 export type TextChange = 'unchanged' | 'added' | 'deleted'
 

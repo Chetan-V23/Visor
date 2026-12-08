@@ -101,6 +101,9 @@ function projectDiagramView(model: CodeModel, change: Change | null, scope?: Rea
     if (closest) modifiedClasses.add(closest.symbol.id)
   }
   const touchedFiles = new Set(change?.files.map((file) => file.path))
+  if (change && change.cause.kind !== 'baseline') for (const symbol of classes.values()) {
+    if (symbol.kind === 'module' && /^(?:html|css):/.test(symbol.id) && touchedFiles.has(symbol.file)) modifiedClasses.add(symbol.id)
+  }
   for (const delta of change?.delta ?? []) {
     if (delta.op === 'code.hunks') {
       const owner = delta.symbolId ? owners.get(delta.symbolId) : undefined
@@ -130,11 +133,17 @@ function projectDiagramView(model: CodeModel, change: Change | null, scope?: Rea
       if (classes.has(id)) visibleClasses.add(id)
     }
   }
+  if (change && change.cause.kind !== 'baseline') for (const relation of model.relations) {
+    if (relation.kind === 'imports' && relation.to.startsWith('css:') && touchedClasses.has(relation.from)) {
+      visibleClasses.add(relation.to)
+    }
+  }
   for (const delta of change?.delta ?? []) {
     if (delta.op !== 'edge.add' && delta.op !== 'edge.remove') continue
     const from = owners.get(delta.relation.from)
     const to = owners.get(delta.relation.to)
     if (from && to && touchedClasses.has(from)) visibleClasses.add(to)
+    if (from && to && delta.relation.kind === 'imports' && to.startsWith('css:') && touchedClasses.has(to)) visibleClasses.add(from)
   }
   if (scope) visibleClasses = new Set(scope)
   return {

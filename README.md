@@ -1,6 +1,6 @@
 # Visor
 
-Visor is a standalone Electron app that shows how GitHub Copilot, Codex, and Claude Code edits change a Python, JavaScript, TypeScript, C#, or C++ project. The diagram groups functions and members under their module or type. Visor parses saved source with Tree-sitter and stores change history in SQLite outside your project. Steps 1 through 6 of the [build plan](BUILD_PLAN.md) are implemented.
+Visor is a standalone Electron app that shows how GitHub Copilot, Codex, and Claude Code edits change a Python, JavaScript, TypeScript, C#, C++, HTML, or CSS project. Its diagram groups functions and members under their module or type, HTML elements under their document, and CSS rules under their stylesheet. Visor parses saved source and stores change history in SQLite outside your project. Steps 1 through 6 of the [build plan](BUILD_PLAN.md) are implemented.
 
 The native app shows actual stored sessions, not the hardcoded sample. Select a change to see its graph from saved snapshots. **Live** follows new changes, and selecting an older entry pauses it. Changed classes glow. The first observed prompt becomes the session title, with the start time as a fallback. An app with no observed sessions starts empty.
 
@@ -24,10 +24,14 @@ The browser-only preview uses the sample because it has no preload or database a
 | C# | Namespaces, classes, structs, interfaces, records, methods, properties, and events. Partial types share a node within a project. Overloads have distinct IDs. An ambiguous call does not select an overload by name. |
 | C++ | Namespaces, classes, structs, free functions, methods, fields, and local quoted includes. A matching declaration and definition share an ID and keep both source locations. Hover shows the saved implementation when one exists. |
 | Python | Classes, module-level functions, methods, fields, and the relationships described below. Existing sessions remain readable. |
+| HTML | Elements, attributes, direct text, and links to captured stylesheets. |
+| CSS | Selectors, declarations, nested rules, and `@import` links to captured stylesheets. |
 
 The same hook configuration works for mixed-language projects. No compiler or language server is required for basic diagrams. For example, an edit to a TSX component and its JavaScript helper appears in the same timeline; the call links to the helper's module when its export resolves. See the [extension list](packages/protocol/src/languages.ts) for recognized file suffixes.
 
-Native IDs use the nearest captured `.csproj`, `.vcxproj`, or `CMakeLists.txt` for the relevant language. With no marker, Visor uses workspace scope. Multiple competing markers in the same directory keep symbols file-local. Visor does not evaluate MSBuild, CMake targets, preprocessor configurations, or template instantiations. Package aliases, dynamic imports, runtime dispatch, XAML bindings, and browser layout require more than this source analysis. HTML and CSS are not standalone analyzers.
+Native IDs use the nearest captured `.csproj`, `.vcxproj`, or `CMakeLists.txt` for the relevant language. With no marker, Visor uses workspace scope. Multiple competing markers in the same directory keep symbols file-local. Visor does not evaluate MSBuild, CMake targets, preprocessor configurations, or template instantiations. Package aliases, dynamic imports, runtime dispatch, XAML bindings, and browser layout require more than this source analysis.
+
+Visor resolves stylesheet relationships from literal, file-relative URLs in HTML `<link rel="stylesheet">` and CSS `@import`. It uses captured CSS files in the workspace and skips HTML links when a document declares a base URL.
 
 ## Relationship analysis
 
@@ -49,6 +53,42 @@ Python references do not establish exclusive object lifetime. Composition and ag
 The optional [Visor Companion](apps/companion/README.md) supplies VS Code type-definition and definition locations. Source and target hashes must match versions already saved by Visor. Dirty, outside-workspace, stale, and ambiguous targets do not enrich the graph. Historical views reparse stored source and use matching facts without rewriting saved change documents. Source-less records keep their existing model and source-unavailable state.
 
 The companion VSIX builds and packages locally. Electron tests exercise the semantic HTTP contract and historical matching. Live VS Code extension-host integrations with individual language servers remain unverified.
+
+## Install Visor on a Mac
+
+1. Open the Visor disk image and drag **Visor** to **Applications**.
+2. Open **Visor** from Applications. Select **Projects**, then **Add Project**.
+3. Choose your project folder. Select **Connect** beside each coding agent you use there.
+4. Start a local agent session in that folder. For Codex, trust the project and use `/hooks` to review and trust the Visor commands.
+
+Use **Open in Finder** to open any saved project folder. Use **Disconnect** to remove Visor's commands from that provider's configuration. If a project already has Visor hooks from the command line installer, select **Update** to replace those commands. The app keeps the other hooks and settings in the file.
+
+The disk image contains the app and the hook helper. Node.js and pnpm are required on the build machine only. Replace **Visor.app** at the same location to upgrade. If you move the app, open it at the new location and update the hooks for each project.
+
+## Build a macOS disk image
+
+Install the workspace dependencies as described below, then run `npx --yes pnpm@10.20.0 package:mac`. The build produces a disk image and an app bundle under `release/` for the architecture of the installed Node and Electron. The default signing is for local use. Build on each architecture you distribute.
+
+Before sharing the disk image, sign it with a Developer ID Application identity and notarize it. On the build Mac, set `VISOR_MAC_SIGN_IDENTITY` to the name of the signing identity and run the build again. Store your notarization credentials in a `notarytool` keychain profile. Submit and staple the resulting disk image.
+
+```sh
+xcrun notarytool submit release/Visor-mac-arm64.dmg --keychain-profile VISOR_NOTARY --wait
+xcrun stapler staple release/Visor-mac-arm64.dmg
+```
+
+See [Apple's guide to notarizing macOS software](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
+
+## Build a portable Windows app
+
+Install the workspace dependencies on macOS or Windows. From the repository root, run the Windows packaging command.
+
+```sh
+npx --yes pnpm@10.20.0 package:win
+```
+
+The command downloads the Windows x64 runtime and writes `release/Visor-win-x64.zip`. On Windows, extract the entire ZIP and open `Visor.exe` in the extracted folder.
+
+Pass the full path to the extracted `Visor.exe` with `--app-path` when you [connect agent hooks from the command line](#connect-agent-hooks-from-the-command-line).
 
 ## Run the app
 
@@ -87,9 +127,9 @@ Replay prints the baseline and computed changes from recorded hooks and supplied
 
 The NIfTI replay uses real captured hook envelopes and reconstructed, redacted source snapshots. It does not reproduce the original private source bytes. The [normalization manifest](fixtures/normalized/manifest.json) fixes 39 reviewed captures. Review new captures and generated output before updating that set with `pnpm fixtures:update`.
 
-## Connect agent hooks
+## Connect agent hooks from the command line
 
-Run the command from the Visor repository. Set `--workspace` to the project you want to observe. Run it once for each provider you use in that project.
+On macOS, use the **Projects** screen to connect agents from Visor. For command line setup, run the command from the Visor repository. Set `--workspace` to the project you want to observe. Run it once for each provider you use in that project.
 
 ```sh
 npx --yes pnpm@10.20.0 setup:hooks --workspace "$PWD/../visor-sandbox" --provider codex

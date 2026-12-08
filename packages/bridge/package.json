@@ -3,6 +3,6 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./node": "./src/node.ts", "./workspace": "./src/workspace.ts", "./pending": "./src/pending.ts" },
+  "exports": { ".": "./src/index.ts", "./node": "./src/node.ts", "./workspace": "./src/workspace.ts", "./pending": "./src/pending.ts", "./registration": "./src/registration.ts" },
   "dependencies": { "@visor/protocol": "workspace:*", "ignore": "^7.0.5", "zod": "^4.1.12" }
 }

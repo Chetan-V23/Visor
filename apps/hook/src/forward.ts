@@ -33,8 +33,9 @@ async function launchApp(folder: string): Promise<boolean> {
   try { configInput = JSON.parse(await readFile(join(folder, 'config.json'), 'utf8')) } catch {}
   const config = appConfigSchema.safeParse(configInput)
   const override = process.env.VISOR_APP_PATH
+  const entry = process.env.VISOR_APP_ENTRY
   const appPath = override ?? (config.success ? config.data.appPath : null)
-  const appArgs = override ? [] : config.success ? config.data.appArgs : []
+  const appArgs = override ? (entry && isAbsolute(entry) ? [entry] : []) : config.success ? config.data.appArgs : []
   if (!appPath || !isAbsolute(appPath)) return false
   if (process.platform === 'win32') {
     return launchWindowsApp({ appPath, appArgs, folder })

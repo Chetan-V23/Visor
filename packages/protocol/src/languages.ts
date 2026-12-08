@@ -1,6 +1,7 @@
 export const grammarExtensions = {
   python: ['py'], javascript: ['js', 'jsx', 'mjs', 'cjs'], typescript: ['ts', 'mts', 'cts'], tsx: ['tsx'],
-  c_sharp: ['cs'], cpp: ['cpp', 'cc', 'cxx', 'c++', 'h', 'hpp', 'hh', 'hxx', 'ipp', 'tpp', 'inl']
+  c_sharp: ['cs'], cpp: ['cpp', 'cc', 'cxx', 'c++', 'h', 'hpp', 'hh', 'hxx', 'ipp', 'tpp', 'inl'],
+  html: ['html', 'htm'], css: ['css']
 } as const
 export type Grammar = keyof typeof grammarExtensions
 const byExtension = new Map<string, Grammar>()

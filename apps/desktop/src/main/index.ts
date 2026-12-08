@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
-import { app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import { dataFolder, removeOwnedRuntime, writeJsonAtomic } from '@visor/bridge/node'
 import { listPendingHooks, readPendingHook, removePendingHook } from '@visor/bridge/pending'
 import { methodCodeRequestSchema, rawHookSchema } from '@visor/bridge'
@@ -10,6 +10,7 @@ import { openDatabase, SqliteChangeStore, type StoredChange } from '@visor/store
 import { HookMonitor } from './hook-monitor'
 import { startHookServer } from './hook-server'
 import { ChangePipeline } from './change-pipeline'
+import { createProjects } from './projects'
 import { snapshotPolicy, workspaceRoot } from '@visor/bridge/workspace'
 
 app.setName('Visor')
@@ -39,6 +40,57 @@ function requireRenderer(event: IpcMainInvokeEvent): void {
   if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame) {
     throw new Error('IPC caller is not the Visor renderer.')
   }
+}
+
+function setupProjectControls(): void {
+  if (process.platform !== 'darwin') return
+  const appPath = process.execPath
+  const projects = createProjects({
+    dataFolder: folder,
+    launcher: {
+      nodePath: appPath,
+      hookPath: app.isPackaged
+        ? join(process.resourcesPath, 'visor-hook', 'bin', 'visor-hook.cjs')
+        : resolve(__dirname, '../../../hook/bin/visor-hook.cjs'),
+      environment: {
+        ELECTRON_RUN_AS_NODE: '1',
+        VISOR_DATA_DIR: folder,
+        VISOR_APP_PATH: appPath,
+        ...(app.isPackaged ? {} : { VISOR_APP_ENTRY: join(__dirname, 'index.js') })
+      }
+    },
+    canConnect: () => !app.isPackaged || (!appPath.startsWith('/Volumes/') && !appPath.includes('/AppTranslocation/')),
+    openFolder: (path) => shell.openPath(path),
+    async selectFolder() {
+      if (!window) return undefined
+      const choice = await dialog.showOpenDialog(window, {
+        title: 'Choose a project folder',
+        buttonLabel: 'Add Project',
+        properties: ['openDirectory']
+      })
+      return choice.canceled ? undefined : choice.filePaths[0]
+    }
+  })
+  ipcMain.handle('visor:projects:list', (event) => {
+    requireRenderer(event)
+    return projects.list()
+  })
+  ipcMain.handle('visor:projects:add', (event) => {
+    requireRenderer(event)
+    return projects.add()
+  })
+  ipcMain.handle('visor:projects:set-provider', (event, path, provider, enabled) => {
+    requireRenderer(event)
+    return projects.setProvider(path, provider, enabled)
+  })
+  ipcMain.handle('visor:projects:reveal', (event, path) => {
+    requireRenderer(event)
+    return projects.reveal(path)
+  })
+  ipcMain.handle('visor:projects:remove', (event, path) => {
+    requireRenderer(event)
+    return projects.remove(path)
+  })
 }
 
 function createWindow(): void {
@@ -187,6 +239,7 @@ if (!app.requestSingleInstanceLock()) {
         after: afterMethod?.range && afterText !== null ? { text: afterText, range: afterMethod.range } : null
       })
     })
+    setupProjectControls()
     createWindow()
     await writeJsonAtomic(join(folder, 'runtime.json'), server.runtime)
     app.on('activate', focusWindow)

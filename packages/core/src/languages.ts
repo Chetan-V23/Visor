@@ -1,12 +1,28 @@
 import { posix } from 'node:path'
 import Parser from 'web-tree-sitter'
-import { grammarExtensions, grammarForFile, isProjectMarker, type Grammar, type LanguageExtractor, type SemanticDocument, type SymbolFile, type FileModel } from '@visor/protocol'
+import { grammarExtensions, grammarForFile, isProjectMarker, type Grammar, type GraphLanguage, type LanguageExtractor, type SemanticDocument, type SymbolFile, type FileModel } from '@visor/protocol'
 import { PythonExtractor } from './python'
 import { extractCSharp } from './csharp'
 import { extractCpp, parseCpp } from './cpp'
 import { extractWeb } from './web'
+import { extractHtml } from './html'
+import { extractCss, parseCss } from './stylesheets'
 import { SymbolFileBuilder } from './symbol-file'
 import { assembleModel } from './model'
+
+const treeSitterExtractors: Record<Exclude<Grammar, 'python' | 'html'>, {
+  language: GraphLanguage
+  extract: typeof extractWeb
+  parse?: typeof parseCpp
+  projectScoped?: boolean
+}> = {
+  javascript: { language: 'js', extract: extractWeb },
+  typescript: { language: 'ts', extract: extractWeb },
+  tsx: { language: 'ts', extract: extractWeb },
+  c_sharp: { language: 'cs', extract: extractCSharp, projectScoped: true },
+  cpp: { language: 'cpp', extract: extractCpp, parse: parseCpp, projectScoped: true },
+  css: { language: 'css', extract: extractCss, parse: parseCss }
+}
 
 export async function loadSourceParsers(resolveGrammar: (grammar: Grammar) => string) {
   await Parser.init()
@@ -15,15 +31,16 @@ export async function loadSourceParsers(resolveGrammar: (grammar: Grammar) => st
   const dispose = () => { for (const parser of parsers.splice(0)) parser.delete() }
   try {
     for (const grammar of Object.keys(grammarExtensions) as Grammar[]) {
+      const matches = (file: string) => grammarForFile(file) === grammar
+      if (grammar === 'html') { extractors.push({ language: 'html', matches, extract: extractHtml }); continue }
       const parser = new Parser()
       parsers.push(parser)
       parser.setLanguage(await Parser.Language.load(resolveGrammar(grammar)))
       if (grammar === 'python') { extractors.push(new PythonExtractor(parser)); continue }
-      const language = grammar === 'javascript' ? 'js' : grammar === 'c_sharp' ? 'cs' : grammar === 'cpp' ? 'cpp' : 'ts'
-      const extract = language === 'cs' ? extractCSharp : language === 'cpp' ? extractCpp : extractWeb
-      extractors.push({ language, matches: (file) => grammarForFile(file) === grammar, extract(file, text, scope = '@workspace') {
-        const tree = grammar === 'cpp' ? parseCpp(parser, text) : parser.parse(text)
-        try { return extract(tree.rootNode, new SymbolFileBuilder(file, language, language === 'js' || language === 'ts' ? file : scope, text)) }
+      const { language, extract, parse, projectScoped } = treeSitterExtractors[grammar]
+      extractors.push({ language, matches, extract(file, text, scope = '@workspace') {
+        const tree = parse ? parse(parser, text) : parser.parse(text)
+        try { return extract(tree.rootNode, new SymbolFileBuilder(file, language, projectScoped ? scope : file, text)) }
         finally { tree.delete() }
       } })
     }

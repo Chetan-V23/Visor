@@ -79,3 +79,4 @@ export function isSessionStart(event: string): boolean {
 }
 
 export { hookKind, hookProviders, isFileChangeHook, isHookProvider, type HookProvider } from './hook-providers'
+export type { HookProject, ProjectHookState, ProjectsBridge } from './projects'

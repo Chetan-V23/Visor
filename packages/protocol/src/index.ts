@@ -98,8 +98,10 @@ export const codeModelSchema = z.object({
   }
 })
 
-export const graphLanguageSchema = z.enum(['py', 'cpp', 'cs', 'js', 'ts'])
-const graphIdSchema = z.string().regex(/^(?:py|cpp|cs|js|ts):[^\u0000-\u001f]+::[^\u0000-\u001f]+$/)
+export const graphLanguageSchema = z.enum(['py', 'cpp', 'cs', 'js', 'ts', 'html', 'css'])
+const graphLanguages = new Set<string>(graphLanguageSchema.options)
+const graphIdSchema = z.string().regex(/^[^:]+:[^\u0000-\u001f]+::[^\u0000-\u001f]+$/)
+  .refine((id) => graphLanguages.has(id.slice(0, id.indexOf(':'))), 'Symbol IDs must start with a supported language.')
 export const sourceLocationSchema = z.object({
   file: pathSchema, range: rangeSchema.nullable(), role: z.enum(['declaration', 'definition'])
 })

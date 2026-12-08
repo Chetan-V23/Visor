@@ -16,6 +16,45 @@ it('recognizes JS/TS module suffixes and JSX dialects without treating extension
     .toEqual(['javascript', 'javascript', 'javascript', 'typescript', 'typescript', 'tsx', 'cpp', 'cpp', 'c_sharp', undefined, undefined])
 })
 
+it('tracks HTML elements and CSS rules as members of their source files', () => {
+  expect(['page.html', 'page.HTM', 'site.CSS'].map(grammarForFile)).toEqual(['html', 'html', 'css'])
+  const html = '<!doctype html><main class="card">Before <strong>today</strong></main><svg><path /></svg>'
+  const css = '.card { color: red; }'
+  const before = analyze({ 'index.htm': html, 'site.css': css })
+  const after = analyze({ 'index.htm': html.replace('Before', 'After'), 'site.css': css.replace('red', 'blue') })
+  expect(before.classes.find((node) => node.file === 'index.htm')?.fields.map((field) => field.name)).toContain('<path>')
+  expect(diffModels(before, after)).toEqual(expect.arrayContaining([
+    expect.objectContaining({ op: 'member.change', classId: 'html:index.htm::<module>', after: expect.objectContaining({ name: '<main>' }) }),
+    expect.objectContaining({ op: 'member.change', classId: 'css:site.css::<module>', after: expect.objectContaining({ name: '.card' }) })
+  ]))
+  expect(diffModels(before, analyze({ 'index.htm': html.replace('Before <', 'Before<'), 'site.css': css }))).toEqual([
+    expect.objectContaining({ op: 'member.change', classId: 'html:index.htm::<module>', after: expect.objectContaining({ name: '<main>' }) })
+  ])
+})
+
+it('links stylesheet references only to captured local CSS files', () => {
+  const model = analyze({
+    'pages/index.html': [
+      '<link rel="alternate StyleSheet" href="../styles/site%20theme.css?v=1#dark">',
+      '<link rel="stylesheet" href="https://example.test/styles/base.css">',
+      '<link rel="stylesheet" href="//example.test/styles/base.css">',
+      '<link rel="stylesheet" href="../../outside.css">',
+      '<link rel="stylesheet" href="../styles%2Fbase.css">',
+      '<link rel="stylesheet" href="../styles/not-a-stylesheet.js">',
+      '<link rel="stylesheet" href="../styles/missing.css">',
+      '<link rel="preload" as="style" href="../styles/base.css">'
+    ].join('\n'),
+    'styles/site theme.css': '@IMPORT /* theme */ url(base.css);\n.card { color: red; }',
+    'styles/base.css': 'body { margin: 0; }',
+    'styles/not-a-stylesheet.js': 'const color = "red";',
+    'outside.css': 'p { color: red; }'
+  })
+  expect(model.relations.map(({ kind, from, to }) => [kind, from, to]).sort()).toEqual([
+    ['imports', 'css:styles/site theme.css::<module>', 'css:styles/base.css::<module>'],
+    ['imports', 'html:pages/index.html::<module>', 'css:styles/site theme.css::<module>']
+  ])
+})
+
 it('links a named import and JSX dependency but not a shadowing parameter or an external package', () => {
   const model = analyze({ 'lib.ts': 'export function format(n:number) { return n; }', 'Panel.jsx': 'export default function Panel() { return <div/>; }',
     'view.tsx': 'import {format as fmt} from "./lib"; import Panel from "./Panel"; import remote from "missing"; export const View = () => <Panel>{fmt(1)}</Panel>; export function run(fmt: () => void) { fmt(); remote(); }' })

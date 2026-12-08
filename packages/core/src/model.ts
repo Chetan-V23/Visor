@@ -134,8 +134,9 @@ export function summarize(delta: GraphDelta[], fileCount: number): string {
   if (removed.length) return `Removed ${removed.length === 1 ? `${removed[0]?.node.kind ?? 'class'} ${removed[0]?.node.name}` : `${removed.length} ${removed.some((item) => item.node.kind && item.node.kind !== 'class') ? 'nodes' : 'classes'}`}`
   const member = delta.find((item) => item.op === 'member.change' || item.op === 'member.add' || item.op === 'member.remove')
   if (member && (member.op === 'member.change' || member.op === 'member.add' || member.op === 'member.remove')) {
-    const name = member.op === 'member.change' ? member.after.id : member.member.id
-    return `${member.op === 'member.add' ? 'Added' : member.op === 'member.remove' ? 'Removed' : 'Changed'} ${name.slice(name.indexOf('::') + 2)}`
+    const symbol = member.op === 'member.change' ? member.after : member.member
+    const name = /^(?:html|css):/.test(symbol.id) ? symbol.name : symbol.id.slice(symbol.id.indexOf('::') + 2)
+    return `${member.op === 'member.add' ? 'Added' : member.op === 'member.remove' ? 'Removed' : 'Changed'} ${name}`
   }
   return `Changed ${fileCount} ${fileCount === 1 ? 'file' : 'files'}`
 }

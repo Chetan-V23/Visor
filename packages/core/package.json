@@ -8,6 +8,7 @@
   "dependencies": {
     "@visor/bridge": "workspace:*",
     "@visor/protocol": "workspace:*",
+    "parse5": "^7.3.0",
     "web-tree-sitter": "0.20.8",
     "tree-sitter-wasms": "^0.1.13",
     "diff": "^8.0.2",

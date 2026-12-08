@@ -18,15 +18,15 @@ export class SymbolFileBuilder {
     this.prefix = `${language}:${scope}::`
     this.result = { v: 2, language, file, hash: digest(text), symbols: [], selections: [], references: [], imports: [], exports: [], partial: [] }
   }
-  module(node: Syntax): string {
+  module(node: Syntax | SourceRange): string {
     const id = `${this.language}:${this.file}::<module>`
     if (!this.result.symbols.some((symbol) => symbol.id === id)) this.container(id, posix.basename(this.file), 'module', node, null)
     return id
   }
-  container(id: string, name: string, kind: ContainerKind, node: Syntax, ownerId: string | null, bases: string[] = [], declaration = false): void {
-    this.select(id, field(node, 'name'))
+  container(id: string, name: string, kind: ContainerKind, node: Syntax | SourceRange, ownerId: string | null, bases: string[] = [], declaration = false): void {
+    if ('type' in node) this.select(id, field(node, 'name'))
     this.result.symbols.push({ id, name, kind, language: this.language, ownerId, bases,
-      locations: [{ file: this.file, range: sourceRange(node), role: declaration ? 'declaration' : 'definition' }] })
+      locations: [{ file: this.file, range: 'type' in node ? sourceRange(node) : node, role: declaration ? 'declaration' : 'definition' }] })
   }
   private select(id: string, name: Syntax | null): void {
     if (name) this.result.selections.push({ id, range: sourceRange(name) })

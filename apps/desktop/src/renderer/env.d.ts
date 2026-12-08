@@ -1,5 +1,5 @@
-import type { HistoryBridge, HookBridge } from '@visor/bridge'
+import type { HistoryBridge, HookBridge, ProjectsBridge } from '@visor/bridge'
 
 declare global {
-  interface Window { visorHooks?: HookBridge; visorHistory?: HistoryBridge }
+  interface Window { visorHooks?: HookBridge; visorHistory?: HistoryBridge; visorProjects?: ProjectsBridge }
 }

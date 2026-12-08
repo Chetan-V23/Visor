@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { HistoryBridge, HistorySnapshot, HookBridge, HookSnapshot, MethodCode } from '@visor/bridge'
+import type { HistoryBridge, HistorySnapshot, HookBridge, HookSnapshot, MethodCode, ProjectsBridge } from '@visor/bridge'
 import type { Change, SessionSummary } from '@visor/protocol'
 
 const bridge: HookBridge = {
@@ -19,6 +19,17 @@ const bridge: HookBridge = {
 }
 
 contextBridge.exposeInMainWorld('visorHooks', bridge)
+
+if (process.platform === 'darwin') {
+	const projects: ProjectsBridge = {
+		list: () => ipcRenderer.invoke('visor:projects:list'),
+		add: () => ipcRenderer.invoke('visor:projects:add'),
+		setProvider: (path, provider, enabled) => ipcRenderer.invoke('visor:projects:set-provider', path, provider, enabled),
+		reveal: (path) => ipcRenderer.invoke('visor:projects:reveal', path),
+		remove: (path) => ipcRenderer.invoke('visor:projects:remove', path)
+	}
+	contextBridge.exposeInMainWorld('visorProjects', projects)
+}
 
 const history: HistoryBridge = {
 	listSessions: async () => {

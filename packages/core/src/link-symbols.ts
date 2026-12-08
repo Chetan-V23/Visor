@@ -1,9 +1,20 @@
 import { posix } from 'node:path'
-import { symbolGraphSchema, type GraphSymbol, type SemanticDocument, type SourceRange, type SymbolFile, type SymbolGraph } from '@visor/protocol'
+import { pathSchema, symbolGraphSchema, type GraphSymbol, type SemanticDocument, type SourceRange, type SymbolFile, type SymbolGraph } from '@visor/protocol'
 
 function includesPoint(range: SourceRange, point: SourceRange['start']): boolean {
   return (range.start.line < point.line || range.start.line === point.line && range.start.column <= point.column)
     && (range.end.line > point.line || range.end.line === point.line && range.end.column > point.column)
+}
+
+function stylesheetPath(file: string, specifier: string): string | undefined {
+  const raw = specifier.trim().split(/[?#]/, 1)[0]
+  if (!raw || /^(?:\/|[a-z][a-z0-9+.-]*:)|[\\\u0000-\u001f]/i.test(raw)) return undefined
+  try {
+    const segments = raw.split('/').map(decodeURIComponent)
+    if (segments.some((segment) => /[\/\\:\u0000-\u001f]/.test(segment))) return undefined
+    const path = posix.join(posix.dirname(file), segments.join('/'))
+    return pathSchema.safeParse(path).success ? path : undefined
+  } catch { return undefined }
 }
 
 export function linkSymbols(files: SymbolFile[], facts: SemanticDocument[]): SymbolGraph {
@@ -39,6 +50,11 @@ export function linkSymbols(files: SymbolFile[], facts: SemanticDocument[]): Sym
     const members = membersByName.get(key) ?? []; members.push(symbol); membersByName.set(key, members)
   }
   const moduleFor = (file: SymbolFile, spec: string): SymbolFile | undefined => {
+    if (file.language === 'html' || file.language === 'css') {
+      const path = stylesheetPath(file.file, spec)
+      const target = path === undefined ? undefined : byPath.get(path)
+      return target?.language === 'css' && target !== file ? target : undefined
+    }
     if (!spec.startsWith('.') && file.language !== 'cpp') return undefined
     const base = posix.join(posix.dirname(file.file), spec)
     const exact = byPath.get(base)
